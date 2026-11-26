@@ -8,6 +8,7 @@ const REDACTED_KEYS = new Set([
   "webhooksecret",
   "webhook_secret",
   "plane_webhook_secret",
+  "plane_workspace_slug",
   "authorization",
   "x-api-key",
   "x-plane-signature",

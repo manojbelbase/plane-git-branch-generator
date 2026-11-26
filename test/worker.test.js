@@ -41,10 +41,9 @@ function baseEnv(overrides = {}) {
   return {
     PLANE_API_BASE_URL: "https://api.plane.so",
     PLANE_API_VERSION: "v2",
-    PLANE_WORKSPACE_SLUG: "dreams-care-homes",
-    TARGET_PROJECT_IDENTIFIER: "DCH",
+    PLANE_WORKSPACE_SLUG: "acme-workspace",
+    TARGET_PROJECT_IDENTIFIER: "ENG",
     TARGET_PROJECT_ID: "",
-    GIT_BASE_BRANCH: "dev",
     DEDUPE_TTL_SECONDS: "86400",
     PLANE_API_KEY: "plane_api_secret",
     PLANE_WEBHOOK_SECRET: "plane_wh_secret",
@@ -79,12 +78,12 @@ function sampleWorkItemPayload(overrides = {}) {
     event: "workitem.created",
     entity_id: "wi-uuid-26",
     entity_type: "issue",
-    project_id: "proj-uuid-dch",
+    project_id: "proj-uuid-eng",
     data: {
       id: "wi-uuid-26",
       name: "Add employee attendance filter",
       sequence_id: 26,
-      project_id: "proj-uuid-dch",
+      project_id: "proj-uuid-eng",
       description_html: "<p>Filter attendance table by date and branch.</p>",
     },
     previous_attributes: {},
@@ -103,7 +102,7 @@ test("GET /health returns ok status and wrong methods return 405/404", async () 
   assert.deepEqual(await healthRes.json(), {
     ok: true,
     service: "plane-branch-generator",
-    targetProject: "DCH",
+    targetProject: "ENG",
     apiVersion: "v2",
   });
 
@@ -175,7 +174,7 @@ test("ignores non-workitem.created events without calling Plane API", async () =
   assert.equal(apiCalls.length, 0);
 });
 
-test("ignores non-DCH projects after fetching project metadata and does not PATCH", async () => {
+test("ignores non-target projects after fetching project metadata and does not PATCH", async () => {
   const env = baseEnv();
   const calls = [];
   const req = await createSignedPlaneRequest(
@@ -212,7 +211,7 @@ test("ignores non-DCH projects after fetching project metadata and does not PATC
   assert.equal(calls[0].method, "GET");
 });
 
-test("appends Git Checkout section to DCH work item, preserves existing description, and deduplicates retries", async () => {
+test("appends Git Checkout section to target work item, preserves existing description, and deduplicates retries", async () => {
   const env = baseEnv();
   const requests = [];
   let liveDescription = "<p>Filter attendance table by date and branch.</p>";
@@ -226,16 +225,16 @@ test("appends Git Checkout section to DCH work item, preserves existing descript
       body: parsedBody,
     });
 
-    if (String(url).endsWith("/projects/proj-uuid-dch/")) {
+    if (String(url).endsWith("/projects/proj-uuid-eng/")) {
       return new Response(
-        JSON.stringify({ id: "proj-uuid-dch", identifier: "DCH" }),
+        JSON.stringify({ id: "proj-uuid-eng", identifier: "ENG" }),
         { status: 200 }
       );
     }
 
     if (
       String(url).endsWith(
-        "/projects/proj-uuid-dch/work-items/wi-uuid-26/"
+        "/projects/proj-uuid-eng/work-items/wi-uuid-26/"
       ) &&
       init.method === "GET"
     ) {
@@ -252,7 +251,7 @@ test("appends Git Checkout section to DCH work item, preserves existing descript
 
     if (
       String(url).endsWith(
-        "/projects/proj-uuid-dch/work-items/wi-uuid-26/"
+        "/projects/proj-uuid-eng/work-items/wi-uuid-26/"
       ) &&
       init.method === "PATCH"
     ) {
@@ -280,23 +279,23 @@ test("appends Git Checkout section to DCH work item, preserves existing descript
   assert.deepEqual(await res1.json(), {
     status: "updated",
     workItemId: "wi-uuid-26",
-    branchName: "DCH-26-add-employee-attendance-filter",
+    branchName: "ENG-26-add-employee-attendance-filter",
   });
 
   assert.equal(requests.length, 3);
   assert.equal(
     requests[0].url,
-    "https://api.plane.so/api/v2/workspaces/dreams-care-homes/projects/proj-uuid-dch/"
+    "https://api.plane.so/api/v2/workspaces/acme-workspace/projects/proj-uuid-eng/"
   );
   assert.equal(requests[0].headers["X-API-Key"], "plane_api_secret");
   assert.equal(
     requests[2].url,
-    "https://api.plane.so/api/v2/workspaces/dreams-care-homes/projects/proj-uuid-dch/work-items/wi-uuid-26/"
+    "https://api.plane.so/api/v2/workspaces/acme-workspace/projects/proj-uuid-eng/work-items/wi-uuid-26/"
   );
   assert.equal(requests[2].method, "PATCH");
   assert.equal(
     liveDescription,
-    "<p>Filter attendance table by date and branch.</p>\n<p><strong>Git Checkout</strong></p><pre><code>git checkout -b DCH-26-add-employee-attendance-filter</code></pre>"
+    "<p>Filter attendance table by date and branch.</p>\n<p><strong>Git Checkout</strong></p><pre><code>git checkout -b ENG-26-add-employee-attendance-filter</code></pre>"
   );
 
   // Retry with new delivery_id and same event_id -> deduplicated by KV without API calls
@@ -322,7 +321,7 @@ test("does not duplicate section if KV cache missed but Plane description alread
   const env = baseEnv({ WEBHOOK_DEDUPE_KV: undefined });
   const patchCalls = [];
   const existingWithCheckout =
-    "<p>Existing notes</p>\n<p><strong>Git Checkout</strong></p><pre><code>git checkout -b DCH-26-add-employee-attendance-filter</code></pre>";
+    "<p>Existing notes</p>\n<p><strong>Git Checkout</strong></p><pre><code>git checkout -b ENG-26-add-employee-attendance-filter</code></pre>";
 
   const req = await createSignedPlaneRequest(
     sampleWorkItemPayload(),
@@ -331,9 +330,9 @@ test("does not duplicate section if KV cache missed but Plane description alread
   const res = await handleWebhookRequest(req, env, {
     logger: createSilentLogger(),
     fetchImpl: async (url, init) => {
-      if (String(url).endsWith("/projects/proj-uuid-dch/")) {
+      if (String(url).endsWith("/projects/proj-uuid-eng/")) {
         return new Response(
-          JSON.stringify({ id: "proj-uuid-dch", identifier: "DCH" }),
+          JSON.stringify({ id: "proj-uuid-eng", identifier: "ENG" }),
           { status: 200 }
         );
       }
@@ -357,7 +356,7 @@ test("does not duplicate section if KV cache missed but Plane description alread
     status: "skipped",
     reason: "already_present",
     workItemId: "wi-uuid-26",
-    branchName: "DCH-26-add-employee-attendance-filter",
+    branchName: "ENG-26-add-employee-attendance-filter",
   });
   assert.equal(patchCalls.length, 0);
 });
@@ -407,8 +406,8 @@ test("supports Svix-signed webhook requests and releases lock on transient Plane
     logger: createSilentLogger(),
     nowSeconds,
     fetchImpl: async (url, init) => {
-      if (String(url).endsWith("/projects/proj-uuid-dch/")) {
-        return new Response(JSON.stringify({ identifier: "DCH" }), {
+      if (String(url).endsWith("/projects/proj-uuid-eng/")) {
+        return new Response(JSON.stringify({ identifier: "ENG" }), {
           status: 200,
         });
       }
@@ -432,11 +431,15 @@ test("supports Svix-signed webhook requests and releases lock on transient Plane
   assert.equal(successRes.status, 200);
   const body = await successRes.json();
   assert.equal(body.status, "updated");
-  assert.equal(body.branchName, "DCH-26-add-employee-attendance-filter");
+  assert.equal(body.branchName, "ENG-26-add-employee-attendance-filter");
 });
 
 test("returns 500 when required secrets/config are missing and redacts secrets in logger", async () => {
-  const env = baseEnv({ PLANE_API_KEY: "", PLANE_WEBHOOK_SECRET: "" });
+  const env = baseEnv({
+    PLANE_API_KEY: "",
+    PLANE_WEBHOOK_SECRET: "",
+    TARGET_PROJECT_IDENTIFIER: "",
+  });
   const res = await handleWebhookRequest(
     new Request("https://worker.example.dev/webhook", {
       method: "POST",
@@ -448,7 +451,11 @@ test("returns 500 when required secrets/config are missing and redacts secrets i
 
   assert.equal(res.status, 500);
   const body = await res.json();
-  assert.deepEqual(body.missing, ["PLANE_WEBHOOK_SECRET", "PLANE_API_KEY"]);
+  assert.deepEqual(body.missing, [
+    "PLANE_WEBHOOK_SECRET",
+    "PLANE_API_KEY",
+    "TARGET_PROJECT_IDENTIFIER",
+  ]);
 
   const logger = createLogger({ apiKey: "secret-123" });
   assert.equal(typeof logger.info, "function");
@@ -460,9 +467,9 @@ test("deduplicates repeated requests in shared memory fallback when WEBHOOK_DEDU
 
   const fetchMock = async (url, init) => {
     fetchCount += 1;
-    if (String(url).endsWith("/projects/proj-uuid-dch-mem/")) {
+    if (String(url).endsWith("/projects/proj-uuid-eng-mem/")) {
       return new Response(
-        JSON.stringify({ id: "proj-uuid-dch-mem", identifier: "DCH" }),
+        JSON.stringify({ id: "proj-uuid-eng-mem", identifier: "ENG" }),
         { status: 200 }
       );
     }
@@ -485,12 +492,12 @@ test("deduplicates repeated requests in shared memory fallback when WEBHOOK_DEDU
   const payload = sampleWorkItemPayload({
     event_id: "evt-mem-dedupe",
     entity_id: "wi-uuid-mem-dedupe",
-    project_id: "proj-uuid-dch-mem",
+    project_id: "proj-uuid-eng-mem",
     data: {
       id: "wi-uuid-mem-dedupe",
       name: "Shared memory dedupe check",
       sequence_id: 27,
-      project_id: "proj-uuid-dch-mem",
+      project_id: "proj-uuid-eng-mem",
     },
   });
 
@@ -503,7 +510,7 @@ test("deduplicates repeated requests in shared memory fallback when WEBHOOK_DEDU
   assert.deepEqual(await res1.json(), {
     status: "updated",
     workItemId: "wi-uuid-mem-dedupe",
-    branchName: "DCH-27-shared-memory-dedupe-check",
+    branchName: "ENG-27-shared-memory-dedupe-check",
   });
   assert.equal(fetchCount, 3);
 

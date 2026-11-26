@@ -4,6 +4,7 @@
 # In production, set these as encrypted Cloudflare Worker secrets:
 #   npx wrangler secret put PLANE_API_KEY
 #   npx wrangler secret put PLANE_WEBHOOK_SECRET
+#   npx wrangler secret put PLANE_WORKSPACE_SLUG
 
 # Plane Personal Access Token (Profile Settings -> Personal Access Tokens)
 PLANE_API_KEY=plane_api_replace_me
@@ -12,3 +13,6 @@ PLANE_API_KEY=plane_api_replace_me
 # Supports both standard Plane V2 secrets (`plane_wh_...`, X-Plane-Signature)
 # and Svix-backed Plane Cloud secrets (`whsec_...`, svix-signature).
 PLANE_WEBHOOK_SECRET=plane_wh_replace_me
+
+# Plane Workspace Slug (kept as a secret so it is never exposed in wrangler.jsonc or Git)
+PLANE_WORKSPACE_SLUG=your_workspace_slug

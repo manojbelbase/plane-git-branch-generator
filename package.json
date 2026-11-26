@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Worker that generates Git branch names and appends Git Checkout instructions to newly created Plane DCH work items.",
+  "description": "Cloudflare Worker that generates Git branch names and appends Git Checkout instructions to newly created Plane work items.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

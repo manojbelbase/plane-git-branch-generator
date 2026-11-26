@@ -170,7 +170,6 @@ function isEffectivelyEmptyHtml(descriptionHtml) {
  * @param {string|null|undefined} existingDescriptionHtml
  * @param {{
  *   branchName: string,
- *   baseBranch?: string,
  *   projectIdentifier: string,
  *   sequenceId: number|string,
  * }} params
@@ -178,7 +177,7 @@ function isEffectivelyEmptyHtml(descriptionHtml) {
  */
 export function appendGitCheckoutSection(
   existingDescriptionHtml,
-  { branchName, baseBranch = "dev", projectIdentifier, sequenceId }
+  { branchName, projectIdentifier, sequenceId }
 ) {
   if (
     hasGitCheckoutSection(existingDescriptionHtml, {
@@ -193,7 +192,7 @@ export function appendGitCheckoutSection(
     };
   }
 
-  const sectionHtml = buildGitCheckoutHtml({ branchName, baseBranch });
+  const sectionHtml = buildGitCheckoutHtml({ branchName });
 
   if (isEffectivelyEmptyHtml(existingDescriptionHtml)) {
     return {

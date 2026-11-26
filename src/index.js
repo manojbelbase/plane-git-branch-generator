@@ -26,6 +26,7 @@ function getRequiredConfig(env) {
   if (!env?.PLANE_WEBHOOK_SECRET) missing.push("PLANE_WEBHOOK_SECRET");
   if (!env?.PLANE_API_KEY) missing.push("PLANE_API_KEY");
   if (!env?.PLANE_WORKSPACE_SLUG) missing.push("PLANE_WORKSPACE_SLUG");
+  if (!env?.TARGET_PROJECT_IDENTIFIER) missing.push("TARGET_PROJECT_IDENTIFIER");
   return missing;
 }
 
@@ -57,14 +58,16 @@ export async function handleWebhookRequest(request, env, deps = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
   const targetIdentifier = String(
-    env?.TARGET_PROJECT_IDENTIFIER || "DCH"
-  ).toUpperCase();
+    env?.TARGET_PROJECT_IDENTIFIER || ""
+  )
+    .trim()
+    .toUpperCase();
   const apiVersion = env?.PLANE_API_VERSION === "v1" ? "v1" : "v2";
   const baseLogger =
     deps.logger ??
     createLogger({
       service: "plane-branch-generator",
-      targetProject: targetIdentifier,
+      targetProject: targetIdentifier || null,
     });
 
   if (path === "/health") {
@@ -75,7 +78,7 @@ export async function handleWebhookRequest(request, env, deps = {}) {
       {
         ok: true,
         service: "plane-branch-generator",
-        targetProject: targetIdentifier,
+        targetProject: targetIdentifier || null,
         apiVersion,
       },
       200
@@ -292,12 +295,10 @@ export async function handleWebhookRequest(request, env, deps = {}) {
       title,
     });
 
-    const baseBranch = env.GIT_BASE_BRANCH || "dev";
     const { updated, descriptionHtml } = appendGitCheckoutSection(
       workItem?.description_html,
       {
         branchName,
-        baseBranch,
         projectIdentifier: targetIdentifier,
         sequenceId,
       }
