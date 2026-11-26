@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "plane-branch-generator",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "PLANE_API_BASE_URL": "https://api.plane.so",
+    "PLANE_API_VERSION": "v2",
+    "PLANE_WORKSPACE_SLUG": "your-workspace-slug",
+    "TARGET_PROJECT_IDENTIFIER": "DCH",
+    "TARGET_PROJECT_ID": "",
+    "GIT_BASE_BRANCH": "dev",
+    "DEDUPE_TTL_SECONDS": "86400"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "WEBHOOK_DEDUPE_KV",
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID",
+      "remote": true
+    }
+  ]
+}
